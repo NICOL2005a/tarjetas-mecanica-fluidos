@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarjetas de Mecánica de Fluidos</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --ink: #172033;
+      --muted: #64748b;
+      --panel: rgba(255, 255, 255, 0.9);
+      --line: rgba(15, 23, 42, 0.12);
+      --shadow: 0 18px 42px rgba(21, 32, 54, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(14, 165, 233, 0.12), transparent 32%),
+        linear-gradient(315deg, rgba(234, 88, 12, 0.11), transparent 30%),
+        var(--bg);
+    }
+
+    header {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 28px 0 18px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 18px;
+      align-items: end;
+      grid-template-columns: 1.25fr 0.75fr;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 4.5rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 700px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+      line-height: 1.55;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      min-height: 94px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 12px 26px rgba(21, 32, 54, 0.08);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    main {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 0 0 44px;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0 16px;
+      backdrop-filter: blur(16px);
+    }
+
+    .search {
+      position: relative;
+    }
+
+    .search span {
+      position: absolute;
+      top: 50%;
+      left: 14px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
+
+    .search input {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 16px 0 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 10px 26px rgba(21, 32, 54, 0.08);
+      color: var(--ink);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .search input:focus {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15), 0 10px 26px rgba(21, 32, 54, 0.1);
+      transform: translateY(-1px);
+    }
+
+    .filter {
+      min-height: 52px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #172033;
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 180ms ease, background 180ms ease;
+    }
+
+    .filter:hover {
+      transform: translateY(-1px);
+      background: #24314b;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .flip-card {
+      --accent: #2563eb;
+      min-height: 520px;
+      perspective: 1400px;
+      animation: rise 520ms ease both;
+    }
+
+    .flip-card.hidden {
+      display: none;
+    }
+
+    .flip-card.learned .card-face {
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.26), var(--shadow);
+    }
+
+    .flip-card.learned .learned-badge {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 520px;
+      transform-style: preserve-3d;
+      transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      cursor: pointer;
+    }
+
+    .flip-card.is-flipped .flip-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      box-shadow: var(--shadow);
+      backface-visibility: hidden;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    .front-media {
+      position: relative;
+      min-height: 205px;
+      background: var(--accent);
+      overflow: hidden;
+    }
+
+    .front-media img {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      display: block;
+      filter: saturate(1.05) contrast(1.03);
+      transition: transform 700ms ease;
+    }
+
+    .flip-card:hover .front-media img {
+      transform: scale(1.06);
+    }
+
+    .media-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 20%, rgba(10, 18, 32, 0.72));
+    }
+
+    .topic-number {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      min-width: 44px;
+      min-height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--accent);
+      font-weight: 900;
+    }
+
+    .learned-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #16a34a;
+      color: white;
+      font-weight: 900;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .emoji {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      font-size: 1.9rem;
+    }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      line-height: 1.15;
+    }
+
+    .color-code {
+      display: inline-flex;
+      width: fit-content;
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) 13%, white);
+      color: var(--accent);
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+
+    .formula {
+      margin: 16px 0 12px;
+      padding: 14px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 48%, #cbd5e1);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 1.18rem;
+      font-weight: 900;
+      line-height: 1.55;
+    }
+
+    .keywords {
+      margin: auto 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    .back-head {
+      padding: 16px;
+      background:
+        linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, black), color-mix(in srgb, var(--accent) 62%, white));
+      color: white;
+    }
+
+    .back-head h3 {
+      margin: 0;
+      font-size: 1.18rem;
+      line-height: 1.25;
+    }
+
+    .meme {
+      margin: 10px 0 0;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 14px 16px 0;
+    }
+
+    .gallery img {
+      width: 100%;
+      aspect-ratio: 1 / 0.82;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #e2e8f0;
+    }
+
+    .actions {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 16px;
+    }
+
+    .actions button {
+      min-height: 46px;
+      border: 0;
+      border-radius: 8px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 180ms ease, filter 180ms ease;
+    }
+
+    .actions button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+
+    .learn-btn {
+      background: #16a34a;
+      color: white;
+    }
+
+    .flip-btn {
+      background: color-mix(in srgb, var(--accent) 15%, white);
+      color: var(--accent);
+    }
+
+    .empty {
+      display: none;
+      margin-top: 22px;
+      padding: 24px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--muted);
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .empty.show {
+      display: block;
+    }
+
+    .blue { --accent: #2563eb; }
+    .green { --accent: #16a34a; }
+    .sky { --accent: #0ea5e9; }
+    .purple { --accent: #9333ea; }
+    .yellow { --accent: #ca8a04; }
+    .orange { --accent: #ea580c; }
+    .red { --accent: #dc2626; }
+    .turquoise { --accent: #0891b2; }
+    .dark-blue { --accent: #1e3a8a; }
+    .brown { --accent: #92400e; }
+    .gray { --accent: #4b5563; }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 1ms !important;
+        scroll-behavior: auto !important;
+        transition-duration: 1ms !important;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      header,
+      main {
+        width: min(100% - 20px, 1180px);
+      }
+
+      header {
+        padding-top: 22px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .flip-card,
+      .flip-inner {
+        min-height: 560px;
+      }
+
+      .front-media img {
+        height: 225px;
+      }
+
+      .gallery {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <section class="hero">
+      <div>
+        <h1>Mecánica de Fluidos</h1>
+        <p class="subtitle">Tarjetas interactivas con fórmulas, colores, memes e imágenes para repasar más rápido desde celular o computadora.</p>
+      </div>
+      <div class="stats" aria-label="Progreso">
+        <div class="stat">
+          <strong id="totalCount">11</strong>
+          <span>tarjetas</span>
+        </div>
+        <div class="stat">
+          <strong id="learnedCount">0</strong>
+          <span>aprendidas</span>
+        </div>
+      </div>
+    </section>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="Herramientas de estudio">
+      <label class="search">
+        <span>🔍</span>
+        <input id="searchInput" type="search" placeholder="Buscar fórmula, tema o palabra clave..." autocomplete="off">
+      </label>
+      <button class="filter" id="filterButton" type="button" aria-pressed="false">⭐ Ver aprendidas</button>
+    </section>
+
+    <section class="cards" id="cards" aria-label="Tarjetas de temas">
+      <article class="flip-card blue" data-id="flotabilidad" data-search="flotabilidad arquimedes fe δvs w δv empuje barco titanic pato cisne cangrejo">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de flotabilidad">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="pato de hule.jpg" alt="Patito de hule flotando">
+              <div class="media-shade"></div>
+              <div class="topic-number">01</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">🦆</div>
+            </div>
+            <div class="card-body">
+              <h2>Flotabilidad</h2>
+              <span class="color-code">Azul #2563EB</span>
+              <div class="formula">Fe = δVs<br>W = δV<br>Fe = W</div>
+              <p class="keywords">Principio de Arquímedes, empuje, volumen sumergido.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>🦆 Flotabilidad</h3>
+              <p class="meme">Si flota, eres un barco. Si no, Titanic.<br>Todo el mundo necesita un empujoncito.</p>
+            </div>
+            <div class="gallery">
+              <img src="titanic.jpg" alt="Titanic">
+              <img src="barco grande.jpg" alt="Barco enorme flotando">
+              <img src="cangrejo flitando.jpg" alt="Cangrejo flotando">
+              <img src="cisne.jpg" alt="Cisne en el agua">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card green" data-id="volumenes" data-search="volumenes areas esfera cubo cilindro cono piramide minecraft balon lata helado">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de volúmenes y áreas">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="cubo de minecraft.jpg" alt="Cubo de Minecraft">
+              <div class="media-shade"></div>
+              <div class="topic-number">02</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">📦</div>
+            </div>
+            <div class="card-body">
+              <h2>Volúmenes y áreas</h2>
+              <span class="color-code">Verde #16A34A</span>
+              <div class="formula">Esfera, cubo, cilindro, cono, pirámide...</div>
+              <p class="keywords">Identifica la figura y aplica su fórmula geométrica.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>📦 Volúmenes y áreas</h3>
+              <p class="meme">Si parece caja → cubo.<br>Si parece bote → cilindro.<br>Si parece helado → cono.</p>
+            </div>
+            <div class="gallery">
+              <img src="balon.jpg" alt="Balón">
+              <img src="lata de refersco.jpg" alt="Lata de refresco">
+              <img src="cono de helado.jpg" alt="Cono de helado">
+              <img src="piramide de egipto.jpg" alt="Pirámides de Egipto">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card sky" data-id="presion-altura" data-search="presion altura p p0 rho gh ρgh buzo mar oceano fondo bikini profundidad">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de presión por altura">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Buzon en el mar.jpg" alt="Buzo en el mar">
+              <div class="media-shade"></div>
+              <div class="topic-number">03</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">🌊</div>
+            </div>
+            <div class="card-body">
+              <h2>Presión por altura</h2>
+              <span class="color-code">Celeste #0EA5E9</span>
+              <div class="formula">P = P₀ + ρgh</div>
+              <p class="keywords">A mayor profundidad, mayor presión hidrostática.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>🌊 Presión por altura</h3>
+              <p class="meme">Mientras más profundo... más presión.<br>La universidad también funciona así.</p>
+            </div>
+            <div class="gallery">
+              <img src="Fondo de Bikini.jpg" alt="Fondo de Bikini">
+              <img src="Persona aplastada por agua.jpg" alt="Persona aplastada por agua">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card purple" data-id="densidad" data-search="densidad rho masa volumen ρ m v piedra nube ladrillo fisicoculturista">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de densidad">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Fisicoculturista pequeño.jpg" alt="Fisicoculturista pequeño">
+              <div class="media-shade"></div>
+              <div class="topic-number">04</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">💪</div>
+            </div>
+            <div class="card-body">
+              <h2>Densidad</h2>
+              <span class="color-code">Morado #9333EA</span>
+              <div class="formula">ρ = m / V</div>
+              <p class="keywords">Mucha masa en poco volumen significa alta densidad.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>💪 Densidad</h3>
+              <p class="meme">Mucha masa en poco espacio = densidad.</p>
+            </div>
+            <div class="gallery">
+              <img src="Piedra.jpg" alt="Piedra">
+              <img src="Nube.jpg" alt="Nube">
+              <img src="Ladrillo.jpg" alt="Ladrillo">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card yellow" data-id="gravedad-especifica" data-search="gravedad especifica ge rho sustancia agua ρsustancia ρagua gota corona compara">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de gravedad específica">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Gota de agua con corona.jpg" alt="Gota de agua con corona">
+              <div class="media-shade"></div>
+              <div class="topic-number">05</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">💧</div>
+            </div>
+            <div class="card-body">
+              <h2>Gravedad específica</h2>
+              <span class="color-code">Amarillo #CA8A04</span>
+              <div class="formula">GE = ρsustancia / ρagua</div>
+              <p class="keywords">Compara la densidad de una sustancia con el agua.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>💧 Gravedad específica</h3>
+              <p class="meme">Todo en fluidos se compara con el agua.</p>
+            </div>
+            <div class="gallery">
+              <img src="Agua diciendo.jpg" alt="Agua diciendo compárate conmigo">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card orange" data-id="conversion-presiones" data-search="conversion presiones psi pa atm mmhg barometro esfigmomanometro manometro llantas unidades">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de conversión de presiones">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Manómetro.jpg" alt="Manómetro">
+              <div class="media-shade"></div>
+              <div class="topic-number">06</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">⚙️</div>
+            </div>
+            <div class="card-body">
+              <h2>Conversión de presiones</h2>
+              <span class="color-code">Naranja #EA580C</span>
+              <div class="formula">PSI<br>Pa<br>atm<br>mmHg</div>
+              <p class="keywords">Distintas unidades, misma presión.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>⚙️ Conversión de presiones</h3>
+              <p class="meme">Todos hablan diferente... pero dicen la misma presión.</p>
+            </div>
+            <div class="gallery">
+              <img src="Barómetro.jpg" alt="Barómetro">
+              <img src="Esfigmomanómetro.jpg" alt="Esfigmomanómetro">
+              <img src="Medidor de presión de llantas.jpg" alt="Medidor de presión de llantas">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card red" data-id="placas-sumergidas" data-search="placas sumergidas fr δha delta h a centro presion presa compuerta submarino fuerza">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de placas sumergidas">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Puerta de presa.jpg" alt="Puerta de presa">
+              <div class="media-shade"></div>
+              <div class="topic-number">07</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">🚪</div>
+            </div>
+            <div class="card-body">
+              <h2>Placas sumergidas</h2>
+              <span class="color-code">Rojo #DC2626</span>
+              <div class="formula">Fr = δhA<br>Centro de presión</div>
+              <p class="keywords">La fuerza aumenta cuando la placa está más abajo.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>🚪 Placas sumergidas</h3>
+              <p class="meme">Mientras más abajo... más fuerte el golpe.</p>
+            </div>
+            <div class="gallery">
+              <img src="Ola golpeando una compuerta.jpg" alt="Ola golpeando una compuerta">
+              <img src="Ventana de submarino.jpg" alt="Ventana de submarino">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card turquoise" data-id="bernoulli" data-search="bernoulli velocidad presion altura friccion p ρ v gh ala avion formula 1 sonic secadora tuberia lija llanta">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de Bernoulli">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Ala de avión.jpg" alt="Ala de avión">
+              <div class="media-shade"></div>
+              <div class="topic-number">08</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">✈️</div>
+            </div>
+            <div class="card-body">
+              <h2>Bernoulli</h2>
+              <span class="color-code">Turquesa #0891B2</span>
+              <div class="formula">P₁ + ½ρv₁² + ρgh₁ = P₂ + ½ρv₂² + ρgh₂</div>
+              <p class="keywords">Velocidad, presión, altura y pérdidas por fricción.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>✈️ Bernoulli</h3>
+              <p class="meme">Más velocidad, menos presión.<br>No puedes tener velocidad, altura y presión al máximo.<br>La tubería también tiene rozamiento.</p>
+            </div>
+            <div class="gallery">
+              <img src="Fórmula 1.jpg" alt="Fórmula 1">
+              <img src="Sonic.jpg" alt="Sonic">
+              <img src="Secadora de cabello.jpg" alt="Secadora de cabello">
+              <img src="Resbaladilla.jpg" alt="Resbaladilla">
+              <img src="Lija.jpg" alt="Lija">
+              <img src="Llanta frenando.jpg" alt="Llanta frenando">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card dark-blue" data-id="venturi" data-search="venturi q va caudal velocidad area manguera pistola agua bombero">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de Venturi">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Manguera tapada con el dedo.jpg" alt="Manguera tapada con el dedo">
+              <div class="media-shade"></div>
+              <div class="topic-number">09</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">🚿</div>
+            </div>
+            <div class="card-body">
+              <h2>Venturi</h2>
+              <span class="color-code">Azul oscuro #1E3A8A</span>
+              <div class="formula">Q = VA</div>
+              <p class="keywords">Si el área baja, la velocidad sube para mantener caudal.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>🚿 Venturi</h3>
+              <p class="meme">Aprieta la manguera... sale disparada.</p>
+            </div>
+            <div class="gallery">
+              <img src="Pistola de agua.jpg" alt="Pistola de agua">
+              <img src="Manguera de bombero.jpg" alt="Manguera de bombero">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card brown" data-id="contenedores" data-search="contenedores fh δha fv δv tanque agua presa cubeta empuja lados fuerza horizontal vertical">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de contenedores">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Tanque de agua.jpg" alt="Tanque de agua">
+              <div class="media-shade"></div>
+              <div class="topic-number">10</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">🛢️</div>
+            </div>
+            <div class="card-body">
+              <h2>Contenedores</h2>
+              <span class="color-code">Café #92400E</span>
+              <div class="formula">Fh = δhA<br>Fv = δV</div>
+              <p class="keywords">El agua genera fuerzas horizontales y verticales.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>🛢️ Contenedores</h3>
+              <p class="meme">El agua empuja por todos lados.</p>
+            </div>
+            <div class="gallery">
+              <img src="Presa.jpg" alt="Presa">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="flip-card gray" data-id="centro-presion" data-search="centro presion yp y ix ya diana escudo bola pinos golpe centro fuerza">
+        <div class="flip-inner" tabindex="0" role="button" aria-label="Voltear tarjeta de centro de presión">
+          <div class="card-face card-front">
+            <div class="front-media">
+              <img src="Diana.jpg" alt="Diana">
+              <div class="media-shade"></div>
+              <div class="topic-number">11</div>
+              <div class="learned-badge">✓</div>
+              <div class="emoji">🎯</div>
+            </div>
+            <div class="card-body">
+              <h2>Centro de presión</h2>
+              <span class="color-code">Gris #4B5563</span>
+              <div class="formula">Yp = y + Ix / yA</div>
+              <p class="keywords">La resultante no siempre actúa en el centroide.</p>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-head">
+              <h3>🎯 Centro de presión</h3>
+              <p class="meme">El agua nunca pega justo en el centro.</p>
+            </div>
+            <div class="gallery">
+              <img src="Escudo del Capitán América.jpg" alt="Escudo del Capitán América">
+              <img src="Bola golpeando los pinos fuera del centro.jpg" alt="Bola golpeando los pinos fuera del centro">
+            </div>
+            <div class="actions">
+              <button class="learn-btn" type="button">⭐ Aprendida</button>
+              <button class="flip-btn" type="button">↩ Volver</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <p class="empty" id="emptyState">No encontré tarjetas con esa búsqueda.</p>
+  </main>
+
+  <script>
+    const cards = [...document.querySelectorAll('.flip-card')];
+    const searchInput = document.querySelector('#searchInput');
+    const filterButton = document.querySelector('#filterButton');
+    const learnedCount = document.querySelector('#learnedCount');
+    const totalCount = document.querySelector('#totalCount');
+    const emptyState = document.querySelector('#emptyState');
+    const storageKey = 'fluidos-tarjetas-aprendidas';
+    let showOnlyLearned = false;
+    let learned = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+
+    totalCount.textContent = cards.length;
+
+    const normalize = (value) =>
+      value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    function saveLearned() {
+      localStorage.setItem(storageKey, JSON.stringify([...learned]));
+    }
+
+    function updateLearnedUI() {
+      cards.forEach((card) => {
+        const isLearned = learned.has(card.dataset.id);
+        card.classList.toggle('learned', isLearned);
+        const button = card.querySelector('.learn-btn');
+        button.textContent = isLearned ? '✓ Aprendida' : '⭐ Aprendida';
+        button.setAttribute('aria-pressed', String(isLearned));
+      });
+      learnedCount.textContent = learned.size;
+    }
+
+    function applyFilters() {
+      const query = normalize(searchInput.value.trim());
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const matchesSearch = normalize(card.dataset.search + ' ' + card.textContent).includes(query);
+        const matchesLearned = !showOnlyLearned || learned.has(card.dataset.id);
+        const shouldShow = matchesSearch && matchesLearned;
+        card.classList.toggle('hidden', !shouldShow);
+        if (shouldShow) visible += 1;
+      });
+
+      emptyState.classList.toggle('show', visible === 0);
+    }
+
+    cards.forEach((card) => {
+      const inner = card.querySelector('.flip-inner');
+
+      inner.addEventListener('click', (event) => {
+        if (event.target.closest('button')) return;
+        card.classList.toggle('is-flipped');
+      });
+
+      inner.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          card.classList.toggle('is-flipped');
+        }
+      });
+
+      card.querySelector('.flip-btn').addEventListener('click', () => {
+        card.classList.remove('is-flipped');
+      });
+
+      card.querySelector('.learn-btn').addEventListener('click', () => {
+        if (learned.has(card.dataset.id)) {
+          learned.delete(card.dataset.id);
+        } else {
+          learned.add(card.dataset.id);
+        }
+        saveLearned();
+        updateLearnedUI();
+        applyFilters();
+      });
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+
+    filterButton.addEventListener('click', () => {
+      showOnlyLearned = !showOnlyLearned;
+      filterButton.setAttribute('aria-pressed', String(showOnlyLearned));
+      filterButton.textContent = showOnlyLearned ? '🌈 Ver todas' : '⭐ Ver aprendidas';
+      applyFilters();
+    });
+
+    updateLearnedUI();
+    applyFilters();
+  </script>
+</body>
+</html>

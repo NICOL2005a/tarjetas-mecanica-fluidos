@@ -168,6 +168,7 @@
       grid-template-columns: auto 1fr auto;
       gap: 12px;
       align-items: center;
+      width: 100%;
       margin-bottom: 12px;
       padding: 14px;
       border: 1px solid var(--line);
@@ -175,6 +176,22 @@
       border-radius: 8px;
       background: rgba(255, 255, 255, 0.88);
       box-shadow: 0 10px 24px rgba(21, 32, 54, 0.08);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .section-head:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(21, 32, 54, 0.12);
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    .section-head:focus-visible {
+      outline: 4px solid color-mix(in srgb, var(--accent) 25%, transparent);
+      outline-offset: 3px;
     }
 
     .section-emoji {
@@ -209,10 +226,31 @@
       white-space: nowrap;
     }
 
+    .section-arrow {
+      display: inline-block;
+      margin-left: 8px;
+      transition: transform 220ms ease;
+    }
+
+    .section.is-open .section-arrow {
+      transform: rotate(180deg);
+    }
+
     .cards {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
       gap: 14px;
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: max-height 420ms ease, opacity 240ms ease, transform 240ms ease;
+    }
+
+    .section.is-open .cards {
+      max-height: 5000px;
+      opacity: 1;
+      transform: translateY(0);
     }
 
     .formula-card {
@@ -649,13 +687,13 @@
 
         return `
           <section class="section" style="--accent:${section.color}" data-section="${section.id}">
-            <div class="section-head">
+            <div class="section-head" role="button" tabindex="0" aria-expanded="false">
               <div class="section-emoji">${section.emoji}</div>
               <div>
                 <h2>${section.title}</h2>
                 <p>${section.description}</p>
               </div>
-              <span class="section-count">${section.cards.length} fórmulas</span>
+              <span class="section-count">${section.cards.length} fórmulas <span class="section-arrow">⌄</span></span>
             </div>
             <div class="cards">${cards}</div>
           </section>
@@ -683,6 +721,7 @@
     function applyFilters() {
       const query = normalize(searchInput.value.trim());
       let visibleCards = 0;
+      const shouldAutoOpen = query.length > 0 || showOnlyLearned;
 
       document.querySelectorAll('.section').forEach((section) => {
         let sectionVisible = 0;
@@ -699,12 +738,41 @@
         });
 
         section.classList.toggle('hidden', sectionVisible === 0);
+        if (shouldAutoOpen) {
+          setSectionOpen(section, sectionVisible > 0, false);
+        }
       });
 
       emptyState.classList.toggle('show', visibleCards === 0);
     }
 
+    function setSectionOpen(section, isOpen, closeSiblings = true) {
+      if (closeSiblings && isOpen) {
+        document.querySelectorAll('.section').forEach((other) => {
+          if (other !== section) setSectionOpen(other, false, false);
+        });
+      }
+
+      section.classList.toggle('is-open', isOpen);
+      section.querySelector('.section-head').setAttribute('aria-expanded', String(isOpen));
+    }
+
     renderSections();
+
+    document.querySelectorAll('.section-head').forEach((button) => {
+      button.addEventListener('click', () => {
+        const section = button.closest('.section');
+        const willOpen = !section.classList.contains('is-open');
+        setSectionOpen(section, willOpen, true);
+      });
+
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          button.click();
+        }
+      });
+    });
 
     document.querySelectorAll('.learn-btn').forEach((button) => {
       button.addEventListener('click', () => {
@@ -720,12 +788,20 @@
       });
     });
 
-    searchInput.addEventListener('input', applyFilters);
+    searchInput.addEventListener('input', () => {
+      if (!searchInput.value.trim() && !showOnlyLearned) {
+        document.querySelectorAll('.section').forEach((section) => setSectionOpen(section, false, false));
+      }
+      applyFilters();
+    });
 
     filterButton.addEventListener('click', () => {
       showOnlyLearned = !showOnlyLearned;
       filterButton.setAttribute('aria-pressed', String(showOnlyLearned));
       filterButton.textContent = showOnlyLearned ? '🌈 Ver todas' : '⭐ Ver aprendidas';
+      if (!showOnlyLearned && !searchInput.value.trim()) {
+        document.querySelectorAll('.section').forEach((section) => setSectionOpen(section, false, false));
+      }
       applyFilters();
     });
 
